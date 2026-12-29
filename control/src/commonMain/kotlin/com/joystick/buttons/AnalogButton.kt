@@ -139,7 +139,8 @@ fun AnalogButton(
                                 }
 
                                 val fourDimensionDirection = getFourDimensionFromAngle(theta)
-                                println(radius)
+                                //println(radius)
+                                println("x: ${positionX*32768/maxRadius} Y :${positionY*32768/maxRadius}")
                                 if (navKey != fourDimensionDirection) {
 
 

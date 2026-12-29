@@ -5,7 +5,9 @@ kotlinx-coroutines = "1.10.2"
 agp = "8.13.1"
 android-compileSdk = "36"
 android-minSdk = "24"
+android-targetSdk = "36"
 androidx-activityCompose = "1.11.0"
+androidx-lifecycle = "2.10.0"
 ktor = "3.3.0"
 maven-publish = "0.34.0"
 kotlinStdlib = "2.3.0"
@@ -13,11 +15,12 @@ kotlinStdlib = "2.3.0"
 
 [libraries]
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidx-activityCompose" }
-
+kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
 
 kotlin-stdlib = { group = "org.jetbrains.kotlin", name = "kotlin-stdlib", version.ref = "kotlinStdlib" }
 coil-compose= { module = "io.coil-kt.coil3:coil-compose", version.ref = "ktor" }
-
+androidx-lifecycle-viewmodelCompose = { module = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "androidx-lifecycle" }
+androidx-lifecycle-runtimeCompose = { module = "org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose", version.ref = "androidx-lifecycle" }
 kotlinx-coroutinesSwing = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-swing", version.ref = "kotlinx-coroutines" }
 
 
@@ -30,3 +33,4 @@ maven-publish = { id = "com.vanniktech.maven.publish", version.ref = "maven-publ
 kotlinJvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 ktor = { id = "io.ktor.plugin", version.ref = "ktor" }
 androidLibrary = { id = "com.android.library", version.ref = "agp" }
+androidApplication = { id = "com.android.application", version.ref = "agp" }

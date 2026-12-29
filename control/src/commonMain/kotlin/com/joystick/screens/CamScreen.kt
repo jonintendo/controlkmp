@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import kotlinx.coroutines.flow.MutableStateFlow
 import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
@@ -145,12 +146,13 @@ fun CamScreen(
         AsyncImage(
             model = "data:image/jpeg;base64,${frameState.toBase64encode()}",
             contentDescription = null,
-            modifier = Modifier.wrapContentSize(),
+          //  modifier = Modifier.fillMaxSize(),
             onSuccess = { successState: AsyncImagePainter.State.Success ->
                 // Image loaded successfully, you can access the drawable here
                 myPainter = successState.painter
             },
             placeholder = myPainter,
+            contentScale = ContentScale.FillBounds
         )
 
     }

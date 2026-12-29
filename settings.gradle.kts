@@ -1,5 +1,5 @@
 
-rootProject.name = "control"
+rootProject.name = "controlkmp"
 
 pluginManagement {
     repositories {
@@ -29,3 +29,5 @@ dependencyResolutionManagement {
 }
 
 include(":control")
+include(":sdl3-kmp")
+include(":control-preview")
