@@ -6,11 +6,15 @@ plugins {
    // alias(libs.plugins.androidKotlinMultiplatformLibrary)
    // alias(libs.plugins.androidLint)
     alias(libs.plugins.androidLibrary)
-
+    id("maven-publish")
 }
+
+group = "com.jonintendo"
+version = "0.0.1"
 
 kotlin {
     androidTarget {
+        publishLibraryVariants("release")
         compilerOptions {
             jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11)
         }
@@ -137,6 +141,13 @@ fun findCmake(): String {
         }
     }
 
+    // Android Studio and Xcode don't inherit the shell's PATH, so look where Homebrew and CMake.app install it.
+    if (isMac) {
+        listOf("/opt/homebrew/bin/cmake", "/usr/local/bin/cmake", "/Applications/CMake.app/Contents/bin/cmake")
+            .firstOrNull { File(it).isFile }
+            ?.let { return it }
+    }
+
     val sdkDir = localProps.getProperty("sdk.dir") ?: System.getenv("ANDROID_HOME") ?: System.getenv("ANDROID_SDK_ROOT")
     sdkDir?.let { File(it, "cmake") }
         ?.listFiles()
@@ -225,6 +236,70 @@ kotlin.sourceSets.named("jvmMain") {
     resources.srcDir(files(nativeResourcesDir).builtBy(buildNativeDesktop))
 }
 
+// ---------------------------------------------------------------------------
+// iOS native library: build SDL3 as a static library with CMake and embed it in
+// the cinterop klib, so an app that depends on this module needs no SDL setup in
+// Xcode. Runs automatically with the iOS build.
+//
+// Needs macOS with Xcode and CMake 3.24+. On other systems these tasks are
+// disabled and Kotlin can't build the iOS klibs; desktop and Android still work.
+// ---------------------------------------------------------------------------
+val sdlSrcDir = File(nativeSrcDir, "SDL")
+
+mapOf(
+    kotlin.iosArm64() to "iphoneos",
+    kotlin.iosSimulatorArm64() to "iphonesimulator",
+).forEach { (iosTarget, sdk) ->
+    val suffix = iosTarget.name.replaceFirstChar { it.uppercase() }
+    val sdlBuildDir = layout.buildDirectory.dir("native/ios/$sdk").get().asFile
+    val sdlStaticLib = File(sdlBuildDir, "libSDL3.a")
+
+    val configureSdl = tasks.register<Exec>("configureSdl$suffix") {
+        group = "native"
+        description = "Configures the SDL3 static library for $sdk."
+        enabled = isMac
+        inputs.files(fileTree(sdlSrcDir) { include("**/CMakeLists.txt", "**/*.cmake", "**/*.in") })
+        outputs.file(File(sdlBuildDir, "CMakeCache.txt"))
+        commandLine(
+            cmakeExe,
+            "-S", sdlSrcDir.absolutePath,
+            "-B", sdlBuildDir.absolutePath,
+            "-G", "Unix Makefiles",
+            "-DCMAKE_BUILD_TYPE=Release",
+            "-DCMAKE_SYSTEM_NAME=iOS",
+            "-DCMAKE_OSX_SYSROOT=$sdk",
+            "-DCMAKE_OSX_ARCHITECTURES=arm64",
+            "-DCMAKE_OSX_DEPLOYMENT_TARGET=14.0",
+            "-DSDL_STATIC=ON",
+            "-DSDL_SHARED=OFF",
+            "-DSDL_TEST_LIBRARY=OFF",
+            "-DSDL_EXAMPLES=OFF",
+            "-DSDL_INSTALL=OFF",
+        )
+    }
+
+    val buildSdl = tasks.register<Exec>("buildSdl$suffix") {
+        group = "native"
+        description = "Compiles the SDL3 static library for $sdk."
+        enabled = isMac
+        dependsOn(configureSdl)
+        inputs.dir(sdlSrcDir).withPathSensitivity(PathSensitivity.RELATIVE)
+        outputs.file(sdlStaticLib)
+        commandLine(cmakeExe, "--build", sdlBuildDir.absolutePath, "--parallel")
+    }
+
+    val sdl3 = iosTarget.compilations.getByName("main").cinterops.create("sdl3") {
+        definitionFile.set(file("src/nativeInterop/cinterop/sdl3.def"))
+        includeDirs(File(sdlSrcDir, "include"))
+        extraOpts("-libraryPath", sdlBuildDir.absolutePath)
+    }
+    tasks.named(sdl3.interopProcessingTaskName) {
+        dependsOn(buildSdl)
+        // Embed the library again whenever SDL is rebuilt.
+        inputs.files(sdlStaticLib)
+    }
+}
+
 android {
     namespace = "com.control.sdl"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
@@ -232,11 +307,6 @@ android {
     defaultConfig {
         //applicationId = "com.example.jnitests"
         minSdk = libs.versions.android.minSdk.get().toInt()
-       // targetSdk = libs.versions.android.targetSdk.get().toInt()
-//versionCode = 1
-      //  versionName = "1.0"
-
-
 
         externalNativeBuild {
             cmake {
@@ -251,11 +321,6 @@ android {
             }
         }
 
-//        sourceSets {
-//            main {
-//                jniLibs.srcDirs = ['C:/myproject/libs']
-//            }
-//        }
     }
     // SDL's Java side (org.libsdl.app.*) lives in src/androidMain/java, which KMP doesn't compile by default.
     // libSDL3.so looks these classes up in JNI_OnLoad, so without them the app aborts on System.loadLibrary("SDL3").
@@ -270,18 +335,16 @@ android {
             isMinifyEnabled = false
         }
     }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
-
 
     externalNativeBuild {
         cmake {
             path = file("src/commonMain/jni/CMakeLists.txt")
         }
     }
-
-
 }
 

@@ -7,7 +7,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.tooling.preview.Preview
+//import androidx.compose.ui.tooling.preview.Preview
 import com.control.sdl.NativeBridge
 
 class MainActivity : ComponentActivity() {
@@ -32,7 +32,7 @@ class MainActivity : ComponentActivity() {
         NativeBridge.dispatchGenericMotionEvent(event) || super.dispatchGenericMotionEvent(event)
 }
 
-@Preview
+//@Preview
 @Composable
 fun AppAndroidPreview() {
     App()

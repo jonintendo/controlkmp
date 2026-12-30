@@ -1,0 +1,58 @@
+name: iOS klibs
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - "sdl3-kmp/**"
+      - "gradle/**"
+      - "*.gradle.kts"
+      - "gradle.properties"
+      - ".github/workflows/ios.yml"
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and test iOS klibs
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: 21
+          cache: gradle
+      - name: Cache Kotlin/Native
+        uses: actions/cache@v4
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+      - name: Show tool versions
+        run: |
+          xcodebuild -version
+          cmake --version
+      # Also builds libSDL3.a for the device and the simulator.
+      - name: Build klibs
+        run: ./gradlew :sdl3-kmp:iosArm64MainKlibrary :sdl3-kmp:iosSimulatorArm64MainKlibrary --stacktrace
+      # Linking catches missing symbols and frameworks, which compiling a klib does not.
+      - name: Link device framework
+        run: ./gradlew :sdl3-kmp:linkDebugFrameworkIosArm64 --stacktrace
+      - name: Test on simulator
+        run: ./gradlew :sdl3-kmp:iosSimulatorArm64Test --stacktrace
+      - name: Upload klibs
+        uses: actions/upload-artifact@v4
+        with:
+          name: sdl3-kmp-ios-klibs
+          path: sdl3-kmp/build/classes/kotlin/ios*/main/
+          if-no-files-found: error

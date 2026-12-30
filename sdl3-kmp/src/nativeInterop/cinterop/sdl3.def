@@ -1,0 +1,7 @@
+package = sdl3
+headers = SDL3/SDL.h SDL3/SDL_main.h
+headerFilter = SDL3/**
+staticLibraries = libSDL3.a
+compilerOpts = -DSDL_MAIN_HANDLED
+nonStrictEnums = SDL_EventType SDL_GamepadButton SDL_GamepadAxis SDL_LogCategory
+linkerOpts = -framework Foundation -framework UIKit -framework GameController -framework CoreMotion -framework CoreGraphics -framework QuartzCore -framework Metal -framework OpenGLES -framework CoreAudio -framework AudioToolbox -framework AVFoundation -framework CoreMedia -framework CoreVideo -weak_framework CoreHaptics
