@@ -24,6 +24,9 @@ jobs:
     name: Build and test iOS klibs
     runs-on: macos-15
     timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash # turns on pipefail, so a failing build isn't hidden by tee
     steps:
       - name: Check out code
         uses: actions/checkout@v4
@@ -44,12 +47,19 @@ jobs:
           cmake --version
       # Also builds libSDL3.a for the device and the simulator.
       - name: Build klibs
-        run: ./gradlew :sdl3-kmp:iosArm64MainKlibrary :sdl3-kmp:iosSimulatorArm64MainKlibrary --stacktrace
+        run: ./gradlew :sdl3-kmp:iosArm64MainKlibrary :sdl3-kmp:iosSimulatorArm64MainKlibrary --stacktrace 2>&1 | tee -a build.log
       # Linking catches missing symbols and frameworks, which compiling a klib does not.
       - name: Link device framework
-        run: ./gradlew :sdl3-kmp:linkDebugFrameworkIosArm64 --stacktrace
+        run: ./gradlew :sdl3-kmp:linkDebugFrameworkIosArm64 --stacktrace 2>&1 | tee -a build.log
       - name: Test on simulator
-        run: ./gradlew :sdl3-kmp:iosSimulatorArm64Test --stacktrace
+        run: ./gradlew :sdl3-kmp:iosSimulatorArm64Test --stacktrace 2>&1 | tee -a build.log
+      # Annotations are visible without signing in, unlike the full log.
+      - name: Report errors
+        if: failure()
+        run: |
+          errors=$(grep -E -A 40 '^e: |error:|Undefined symbols|FAILED|What went wrong' build.log | grep -vE '^\s+at ' | head -n 60 || true)
+          errors=${errors//'%'/'%25'}
+          echo "::error title=Build errors::${errors//$'\n'/'%0A'}"
       - name: Upload klibs
         uses: actions/upload-artifact@v4
         with:
